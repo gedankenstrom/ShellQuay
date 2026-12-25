@@ -1,0 +1,8 @@
+# Locally built macOS app and compiler output
+Server Login.app/
+*.swiftmodule
+*.swiftdoc
+*.swiftsourceinfo
+
+# macOS Finder metadata
+.DS_Store
