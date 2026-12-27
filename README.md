@@ -4,7 +4,7 @@ Eine kleine macOS-Menüleisten-App zum Öffnen von SSH- und Mosh-Verbindungen im
 
 ## Voraussetzungen
 
-- macOS 13 oder neuer
+- macOS ab 13 als Build-Ziel. Für Verbindungen muss Apple Terminal den AppleScript-Befehl `do script in new tab` unterstützen (getestet unter macOS 27.3.1).
 - Xcode Command Line Tools (`xcode-select --install`)
 - `mosh` ist nur für Mosh-Verbindungen erforderlich
 
@@ -47,8 +47,14 @@ Die Beispieladressen sind Platzhalter. Trage deine eigenen Server in der Datei u
 
 ## Terminal-Berechtigung
 
-Für neue Tabs steuert die App Apple Terminal über macOS Automation und System Events. macOS fragt bei der ersten Verbindung nach der Freigabe. Hinweise dazu gibt es im Menü unter **Berechtigungen …**.
+Für neue Tabs steuert die App Apple Terminal über macOS Automation. Der native Befehl öffnet einen Tab im vordersten Terminal-Fenster oder legt das erste Fenster an. Bedienungshilfen sind dafür nicht erforderlich. macOS fragt bei der ersten Verbindung nach der Freigabe. Hinweise dazu gibt es im Menü unter **Berechtigungen …**.
 
 ## Hinweis zur App-Datei
 
 Dieses Repository enthält den Quellcode und das App-Symbol. Eine fertige, von Apple beglaubigte App ist nicht enthalten. Beim Start selbst gebauter Apps kann macOS zusätzliche Sicherheitsbestätigungen anzeigen.
+
+## Hinweise zur Arbeitskopie
+
+Die Arbeitskopie verwendet dieselbe Serverliste wie das Original. „Serverliste bearbeiten …“ öffnet sie in TextEdit. Eine vorhandene leere servers.conf bleibt leer. Die alte servers.json wird nur geladen, wenn servers.conf fehlt.
+
+Verwende einen Hostnamen, eine IP-Adresse oder einen SSH-Alias, optional mit Benutzername und @. Einträge mit Leerzeichen, Shell-Sonderzeichen oder zusätzlichen Optionen werden übersprungen. Der Build ist für die Prozessorarchitektur des jeweiligen Macs ausgelegt.

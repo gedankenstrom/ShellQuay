@@ -25,6 +25,6 @@
     <key>LSUIElement</key>
     <true/>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Server Login steuert Terminal und System Events, um Mosh-Verbindungen in eigenen Tabs zu öffnen.</string>
+    <string>Server Login steuert Terminal, um SSH- und Mosh-Verbindungen in eigenen Tabs zu öffnen.</string>
 </dict>
 </plist>

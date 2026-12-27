@@ -5,10 +5,11 @@ private struct Server: Identifiable {
     let name: String
     let target: String
     let transport: String
-    var id: String { name }
+    let id = UUID()
 
     var command: String {
-        "\(transport == "ssh" ? "ssh" : "mosh") \(target)"
+        if transport == "ssh" { return "ssh \(target)" }
+        return "mosh \(target)"
     }
 }
 
@@ -24,8 +25,9 @@ private enum ServerStore {
     static func load() -> [Server] {
         if let text = try? String(contentsOf: fileURL, encoding: .utf8) {
             let entries = parseConfig(text)
-            if !entries.isEmpty { return entries }
+            return entries
         }
+        if FileManager.default.fileExists(atPath: fileURL.path) { return [] }
         if let data = try? Data(contentsOf: legacyJSONURL),
            let raw = try? JSONSerialization.jsonObject(with: data) as? [[String: String]] {
             let entries = parseEntries(raw)
@@ -38,7 +40,7 @@ private enum ServerStore {
         raw.compactMap { item -> Server? in
             guard let name = item["name"], let target = item["target"],
                   !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                  !target.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+                  target.range(of: #"\A(?:[A-Za-z0-9_][A-Za-z0-9_.-]*@)?[A-Za-z0-9_:][A-Za-z0-9_.:-]*\z"#, options: .regularExpression) != nil else { return nil }
             let requestedTransport = (item["transport"] ?? item["protocol"] ?? "mosh").lowercased()
             let transport = requestedTransport == "ssh" ? "ssh" : "mosh"
             return Server(name: name, target: target, transport: transport)
@@ -80,9 +82,14 @@ private enum ServerStore {
             if !FileManager.default.fileExists(atPath: fileURL.path) {
                 try configText(load()).write(to: fileURL, atomically: true, encoding: .utf8)
             }
-            NSWorkspace.shared.activateFileViewerSelecting([fileURL])
+            NSWorkspace.shared.open([fileURL], withApplicationAt: URL(fileURLWithPath: "/System/Applications/TextEdit.app"),
+                                    configuration: .init()) { _, error in
+                if let error {
+                    DispatchQueue.main.async { NSAlert(error: error).runModal() }
+                }
+            }
         } catch {
-            NSLog("Could not open server list: %@", error.localizedDescription)
+            NSAlert(error: error).runModal()
         }
     }
 }
@@ -105,7 +112,7 @@ struct MacServerMenuApp: App {
             Button("Berechtigungen …") {
                 showPermissionHelp()
             }
-            Button("Quit") {
+            Button("Beenden") {
                 NSApplication.shared.terminate(nil)
             }
         }
@@ -113,52 +120,36 @@ struct MacServerMenuApp: App {
     }
 
     private func connect(to server: Server) {
-        guard explainTabPermissionIfNeeded() else { return }
-        guard let script = NSAppleScript(source: """
-        if application "Terminal" is not running then
-            tell application "Terminal"
-                activate
-                repeat 10 times
-                    if (count of windows) > 0 then exit repeat
-                    delay 0.1
-                end repeat
-                if (count of windows) > 0 then
-                    do script "\(server.command)" in front window
-                else
-                    do script "\(server.command)"
-                end if
-            end tell
-        else
-            tell application "Terminal"
-                set windowCount to (count every window)
-                if windowCount is 0 then
-                    reopen
-                    activate
-                    delay 0.3
-                    do script "\(server.command)" in selected tab of front window
-                else
-                    reopen
-                    activate
-                    tell application "System Events"
-                        tell process "Terminal"
-                            delay 0.2
-                            keystroke "t" using {command down}
-                        end tell
-                    end tell
-                    activate
-                    do script "\(server.command)" in front window
-                end if
-            end tell
-        end if
-        tell application "Terminal" to activate
-        """) else { return }
+        // Terminal chooses the front tab group or creates the first window.
+        let source = """
+        tell application "Terminal"
+            do script in new tab "\(server.command)"
+            activate
+        end tell
+        """
+        var compileError: NSDictionary?
+        guard let script = NSAppleScript(source: source),
+              script.compileAndReturnError(&compileError) else {
+            let alert = NSAlert()
+            alert.messageText = "Terminal-Befehl nicht verfügbar"
+            alert.informativeText = "Diese App benötigt eine Terminal-Version mit dem AppleScript-Befehl „do script in new tab“. " + (compileError?[NSAppleScript.errorMessage] as? String ?? "")
+            alert.runModal()
+            return
+        }
 
         var error: NSDictionary?
         script.executeAndReturnError(&error)
         if let error {
             let alert = NSAlert()
             alert.messageText = "Verbindung konnte nicht gestartet werden"
-            alert.informativeText = "\(server.name): \(error)\n\nPrüfe Systemeinstellungen → Datenschutz & Sicherheit → System & App Protection Override sowie Automation → Server Login → System Events."
+            let number = error[NSAppleScript.errorNumber] as? Int ?? 0
+            let detail = error[NSAppleScript.errorMessage] as? String ?? error.description
+            alert.informativeText = "\(server.name): \(detail) (\(number))"
+            guard number == -1743 else {
+                alert.runModal()
+                return
+            }
+            alert.informativeText += "\n\nPrüfe Systemeinstellungen → Datenschutz & Sicherheit → Automation → Server Login → Terminal."
             alert.addButton(withTitle: "Systemeinstellungen öffnen")
             alert.addButton(withTitle: "Schließen")
             if alert.runModal() == .alertFirstButtonReturn {
@@ -167,24 +158,10 @@ struct MacServerMenuApp: App {
         }
     }
 
-    private func explainTabPermissionIfNeeded() -> Bool {
-        let key = "didExplainTerminalTabPermission"
-        guard !UserDefaults.standard.bool(forKey: key) else { return true }
-
-        let alert = NSAlert()
-        alert.messageText = "Server Login braucht Terminal-Steuerung"
-        alert.informativeText = "Für zusätzliche Verbindungen öffnet Server Login einen neuen Terminal-Tab mit ⌘T. Dafür verwendet es System Events. Wähle „Weiter“, damit macOS seine Freigabe anzeigen kann."
-        alert.addButton(withTitle: "Weiter")
-        alert.addButton(withTitle: "Abbrechen")
-        guard alert.runModal() == .alertFirstButtonReturn else { return false }
-        UserDefaults.standard.set(true, forKey: key)
-        return true
-    }
-
     private func showPermissionHelp() {
         let alert = NSAlert()
         alert.messageText = "Freigabe für Terminal-Tabs"
-        alert.informativeText = "Server Login nutzt System Events, um ⌘T an Terminal zu senden. Unter macOS 27.3.1 prüfe Systemeinstellungen → Datenschutz & Sicherheit → System & App Protection Override. Erlaube außerdem unter Automation, dass Server Login System Events steuert."
+        alert.informativeText = "Aktiviere unter „Systemeinstellungen → Datenschutz & Sicherheit → Automation → Server Login“ den Zugriff auf Terminal. Der Eintrag erscheint nach der ersten Anfrage."
         alert.addButton(withTitle: "Systemeinstellungen öffnen")
         alert.addButton(withTitle: "Schließen")
         if alert.runModal() == .alertFirstButtonReturn {
