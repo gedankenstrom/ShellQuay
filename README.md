@@ -45,6 +45,11 @@ zsh ./build-app.sh
 Lege für jeden Server einen `[server]`-Abschnitt an.
 
 ```ini
+# group ist optional. Beispiel: group=Debian
+# Server mit gleichem group-Wert erscheinen im selben Untermenü.
+# Ohne group steht der Server direkt im Hauptmenü.
+# Die Reihenfolge folgt der Serverliste.
+
 [server]
 name=Mein Server
 target=benutzer@server.example.com
