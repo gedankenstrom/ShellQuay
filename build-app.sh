@@ -1,7 +1,7 @@
 #!/bin/zsh
 set -e
 
-APP="$(cd "$(dirname "$0")" && pwd)/Server Login.app"
+APP="$(cd "$(dirname "$0")" && pwd)/build/Server Login.app"
 MODULE_CACHE="${TMPDIR:-/tmp}/server-login-module-cache"
 mkdir -p "$APP/Contents/MacOS"
 mkdir -p "$APP/Contents/Resources"
