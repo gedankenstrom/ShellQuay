@@ -1,37 +1,50 @@
 # Server Login
 
-Eine kleine macOS-Menüleisten-App zum Öffnen von SSH- und Mosh-Verbindungen im Apple Terminal.
+Server Login öffnet SSH- und Mosh-Verbindungen aus der macOS-Menüleiste direkt im Apple Terminal. Deine Serverliste bleibt auf deinem Mac.
+
+## Funktionen
+
+- Verbindungen in neuen Terminal-Tabs öffnen
+- Server in frei benannten Untermenüs gruppieren
+- SSH oder Mosh pro Server auswählen
+- Serverliste bearbeiten und gespeicherte Änderungen automatisch übernehmen
 
 ## Voraussetzungen
 
-- macOS 13 (Ventura) oder neuer als Build-Ziel. Für Verbindungen muss Apple Terminal den AppleScript-Befehl `do script in new tab` unterstützen. Diese Funktion wurde unter macOS 27.3.1 geprüft. Für ältere Versionen ist sie bisher nicht bestätigt.
-- Xcode Command Line Tools (`xcode-select --install`)
-- `mosh` ist nur für Mosh-Verbindungen erforderlich
+- macOS 13 oder neuer. Terminal muss neue Tabs über die macOS-Automation öffnen können.
+- Xcode Command Line Tools für die Installation aus dem Quellcode
+- Für Mosh zusätzlich `mosh` auf dem Mac und `mosh-server` auf dem Zielserver. Die Verbindung benötigt einen erreichbaren UDP-Port.
+- SSH-Zugang zum jeweiligen Server
 
-## Bauen
+## Installation
 
-Im Terminal in diesem Ordner ausführen:
+Falls die Command Line Tools fehlen, installiere sie im Terminal.
 
 ```sh
+xcode-select --install
+```
+
+Lade das Repository herunter und baue die App im Terminal.
+
+```sh
+git clone https://github.com/gedankenstrom/server-login.git
+cd server-login
 zsh ./build-app.sh
 ```
 
-Das Skript erstellt `build/Server Login.app`. Ziehe die App anschließend nach `/Applications` und starte sie.
+Öffne anschließend `build/Server Login.app` oder verschiebe die App zuerst nach „Programme“. Das Symbol erscheint in der Menüleiste.
 
 ## Server einrichten
 
-Wähle im Menüleistensymbol **Einstellungen → Serverliste bearbeiten …**. Die Datei wird hier gespeichert:
+Öffne das Menüleistensymbol und wähle **Einstellungen → Serverliste bearbeiten …**. Die Datei öffnet sich in TextEdit und liegt unter
 
 ```text
 ~/Library/Application Support/Server Login/servers.conf
 ```
 
-Jeder Server bekommt einen eigenen `[server]`-Abschnitt. `target` hat das Format `benutzer@hostname-oder-ip`; `transport` ist `ssh` oder `mosh`. Mit `group` kannst du ein Untermenü anlegen.
+Lege für jeden Server einen `[server]`-Abschnitt an.
 
 ```ini
-# Beispiel: Server Login Serverliste
-# transport kann ssh oder mosh sein. Standard ist mosh.
-
 [server]
 name=Mein Server
 target=benutzer@server.example.com
@@ -42,23 +55,23 @@ group=Debian
 name=Mein Mosh Server
 target=benutzer@192.0.2.10
 transport=mosh
-group=Raspberry Pi
+group=Debian
+
+[server]
+name=Direktverbindung
+target=benutzer@anderer-server.example.com
+transport=ssh
 ```
 
-Die Beispieladressen sind Platzhalter. Trage deine eigenen Server in der Datei unter „Application Support“ ein.
+- `name` bestimmt die Anzeige im Menü.
+- `target` enthält den Hostnamen, die IP-Adresse oder einen SSH-Alias, optional mit `benutzer@` davor.
+- `transport` ist `ssh` oder `mosh`. Ohne Angabe verwendet die App Mosh.
+- `group` ist optional. Gleiche Gruppennamen bilden ein Untermenü. Die Reihenfolge folgt der Datei. Ohne Gruppe erscheint der Server direkt im Hauptmenü.
 
-Server mit demselben `group`-Namen erscheinen im selben Untermenü. Die Reihenfolge ergibt sich aus der Datei. Ohne `group` erscheint der Server direkt im Hauptmenü. Änderungen werden nach dem Speichern automatisch übernommen.
+Speichere die Datei in TextEdit. Die App übernimmt Änderungen automatisch. Über **Einstellungen → Konfiguration neu laden** kannst du die Liste auch sofort aktualisieren.
 
-## Terminal-Berechtigung
+## macOS-Berechtigung
 
-Für neue Tabs steuert die App Apple Terminal über macOS Automation. Der native Befehl öffnet einen Tab im vordersten Terminal-Fenster oder legt das erste Fenster an. Bedienungshilfen sind dafür nicht erforderlich. macOS fragt bei der ersten Verbindung nach der Freigabe. Hinweise dazu gibt es unter **Einstellungen → Berechtigungen …**.
+Beim ersten Verbindungsaufbau fragt macOS nach der Erlaubnis, Terminal zu steuern. Erlaube den Zugriff, damit die App Tabs öffnen kann.
 
-## Hinweis zur App-Datei
-
-Dieses Repository enthält den Quellcode und das App-Symbol. Eine fertige, von Apple beglaubigte App ist nicht enthalten. Beim Start selbst gebauter Apps kann macOS zusätzliche Sicherheitsbestätigungen anzeigen.
-
-## Hinweise zur Serverliste
-
-„Serverliste bearbeiten …“ öffnet die Datei in TextEdit. Unter „Konfiguration neu laden“ kannst du die gespeicherte Liste sofort einlesen. Änderungen werden auch automatisch übernommen. Eine vorhandene leere servers.conf bleibt leer. Die alte servers.json wird nur geladen, wenn servers.conf fehlt.
-
-Verwende einen Hostnamen, eine IP-Adresse oder einen SSH-Alias, optional mit Benutzername und @. Einträge mit Leerzeichen, Shell-Sonderzeichen oder zusätzlichen Optionen werden übersprungen. Der Build ist für die Prozessorarchitektur des jeweiligen Macs ausgelegt.
+Falls die Freigabe fehlt, öffne **Systemeinstellungen → Datenschutz & Sicherheit → Automation → Server Login** und aktiviere Terminal. Über **Einstellungen → Berechtigungen …** gelangst du zu den Systemeinstellungen.
