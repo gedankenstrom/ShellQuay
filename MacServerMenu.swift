@@ -1,11 +1,12 @@
 import AppKit
 import SwiftUI
 
-private struct Server: Identifiable {
+private struct Server: Identifiable, Equatable {
+    let id: Int
     let name: String
     let target: String
     let transport: String
-    let id = UUID()
+    let group: String?
 
     var command: String {
         if transport == "ssh" { return "ssh \(target)" }
@@ -37,13 +38,15 @@ private enum ServerStore {
     }
 
     private static func parseEntries(_ raw: [[String: String]]) -> [Server] {
-        raw.compactMap { item -> Server? in
+        raw.enumerated().compactMap { index, item -> Server? in
             guard let name = item["name"], let target = item["target"],
                   !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                   target.range(of: #"\A(?:[A-Za-z0-9_][A-Za-z0-9_.-]*@)?[A-Za-z0-9_:][A-Za-z0-9_.:-]*\z"#, options: .regularExpression) != nil else { return nil }
             let requestedTransport = (item["transport"] ?? item["protocol"] ?? "mosh").lowercased()
             let transport = requestedTransport == "ssh" ? "ssh" : "mosh"
-            return Server(name: name, target: target, transport: transport)
+            let group = item["group"]?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return Server(id: index, name: name, target: target, transport: transport,
+                          group: group?.isEmpty == false ? group : nil)
         }
     }
 
@@ -68,9 +71,11 @@ private enum ServerStore {
     }
 
     private static func configText(_ servers: [Server]) -> String {
-        var text = "# Server Login – Serverliste\n# Pro Server einen [server]-Abschnitt verwenden.\n# transport ist mosh oder ssh; ohne Angabe wird mosh verwendet.\n# target hat das Format benutzer@ip-adresse.\n\n"
+        var text = "# Server Login – Serverliste\n# Pro Server einen [server]-Abschnitt verwenden.\n# transport ist mosh oder ssh; ohne Angabe wird mosh verwendet.\n# group ist optional und erstellt ein Untermenü.\n# target hat das Format benutzer@ip-adresse.\n\n"
         for server in servers {
-            text += "[server]\nname=\(server.name)\ntarget=\(server.target)\ntransport=\(server.transport)\n\n"
+            text += "[server]\nname=\(server.name)\ntarget=\(server.target)\ntransport=\(server.transport)\n"
+            if let group = server.group { text += "group=\(group)\n" }
+            text += "\n"
         }
         return text
     }
@@ -94,29 +99,98 @@ private enum ServerStore {
     }
 }
 
+private enum ServerMenuEntry: Identifiable {
+    case server(Server)
+    case group(String, [Server])
+
+    var id: String {
+        switch self {
+        case .server(let server): return "server:\(server.id)"
+        case .group(let name, _): return "group:\(name)"
+        }
+    }
+
+    static func grouped(_ servers: [Server]) -> [ServerMenuEntry] {
+        var entries: [ServerMenuEntry] = []
+        for server in servers {
+            guard let group = server.group else {
+                entries.append(.server(server))
+                continue
+            }
+            if let index = entries.firstIndex(where: {
+                if case .group(let name, _) = $0 { return name == group }
+                return false
+            }), case .group(let name, let members) = entries[index] {
+                entries[index] = .group(name, members + [server])
+            } else {
+                entries.append(.group(group, [server]))
+            }
+        }
+        return entries
+    }
+}
+
+@MainActor
+private final class ServerMenuStore: ObservableObject {
+    @Published private(set) var servers = ServerStore.load()
+    private var timer: Timer?
+
+    func reload() {
+        let updated = ServerStore.load()
+        if updated != servers { servers = updated }
+    }
+
+    init() {
+        let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                self?.reload()
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+}
+
 @main
 struct MacServerMenuApp: App {
-    private var servers: [Server] { ServerStore.load() }
+    @StateObject private var store = ServerMenuStore()
 
     var body: some Scene {
         MenuBarExtra("Server Login", systemImage: "server.rack") {
-            ForEach(servers) { server in
-                Button(server.name) {
-                    connect(to: server)
+            ForEach(ServerMenuEntry.grouped(store.servers)) { entry in
+                switch entry {
+                case .server(let server):
+                    serverButton(server)
+                case .group(let name, let servers):
+                    Menu(name) {
+                        ForEach(servers) { server in
+                            serverButton(server)
+                        }
+                    }
                 }
             }
             Divider()
-            Button("Serverliste bearbeiten …") {
-                ServerStore.edit()
-            }
-            Button("Berechtigungen …") {
-                showPermissionHelp()
+            Menu("Einstellungen") {
+                Button("Serverliste bearbeiten …") {
+                    ServerStore.edit()
+                }
+                Button("Konfiguration neu laden") {
+                    store.reload()
+                }
+                Divider()
+                Button("Berechtigungen …") {
+                    showPermissionHelp()
+                }
             }
             Button("Beenden") {
                 NSApplication.shared.terminate(nil)
             }
         }
         .menuBarExtraStyle(.menu)
+    }
+
+    private func serverButton(_ server: Server) -> some View {
+        Button(server.name) { connect(to: server) }
     }
 
     private func connect(to server: Server) {
