@@ -1,6 +1,8 @@
-# Server Login
+# ShellQuay
 
-Server Login öffnet SSH- und Mosh-Verbindungen aus der macOS-Menüleiste direkt im Apple Terminal. Deine Serverliste bleibt auf deinem Mac.
+<img src="ShellQuayIcon.svg" width="96" height="96" alt="ShellQuay Symbol">
+
+ShellQuay öffnet SSH- und Mosh-Verbindungen aus der macOS-Menüleiste direkt im Apple Terminal. Deine Serverliste bleibt auf deinem Mac.
 
 ## Funktionen
 
@@ -27,12 +29,12 @@ xcode-select --install
 Lade das Repository herunter und baue die App im Terminal.
 
 ```sh
-git clone https://github.com/gedankenstrom/server-login.git
-cd server-login
+git clone https://github.com/gedankenstrom/ShellQuay.git
+cd ShellQuay
 zsh ./build-app.sh
 ```
 
-Öffne anschließend `build/Server Login.app` oder verschiebe die App zuerst nach „Programme“. Das Symbol erscheint in der Menüleiste.
+Öffne anschließend `build/ShellQuay.app` oder verschiebe die App zuerst nach „Programme“. Das Symbol erscheint in der Menüleiste.
 
 ## Server einrichten
 
@@ -41,6 +43,8 @@ zsh ./build-app.sh
 ```text
 ~/Library/Application Support/Server Login/servers.conf
 ```
+
+Dieser Speicherort bleibt für bestehende Serverlisten erhalten.
 
 Lege für jeden Server einen `[server]`-Abschnitt an.
 
@@ -79,4 +83,4 @@ Speichere die Datei in TextEdit. Die App übernimmt Änderungen automatisch. Üb
 
 Beim ersten Verbindungsaufbau fragt macOS nach der Erlaubnis, Terminal zu steuern. Erlaube den Zugriff, damit die App Tabs öffnen kann.
 
-Falls die Freigabe fehlt, öffne **Systemeinstellungen → Datenschutz & Sicherheit → Automation → Server Login** und aktiviere Terminal. Über **Einstellungen → Berechtigungen …** gelangst du zu den Systemeinstellungen.
+Falls die Freigabe fehlt, öffne **Systemeinstellungen → Datenschutz & Sicherheit → Automation → ShellQuay** und aktiviere Terminal. Über **Einstellungen → Berechtigungen …** gelangst du zu den Systemeinstellungen.

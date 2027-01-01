@@ -1,6 +1,43 @@
 import AppKit
 import SwiftUI
 
+private enum ShellQuayMark {
+    static let menuImage: NSImage = {
+        let image = NSImage(size: NSSize(width: 20, height: 20), flipped: true) { _ in
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            context.saveGState()
+            context.scaleBy(x: 20.0 / 64.0, y: 20.0 / 64.0)
+            context.translateBy(x: -10, y: -4)
+            NSColor.black.setStroke()
+            let frame = NSBezierPath()
+            frame.move(to: NSPoint(x: 50, y: 22))
+            frame.line(to: NSPoint(x: 18, y: 22))
+            frame.line(to: NSPoint(x: 18, y: 57))
+            frame.line(to: NSPoint(x: 57, y: 57))
+            frame.line(to: NSPoint(x: 57, y: 33))
+            frame.lineWidth = 5
+            frame.lineJoinStyle = .round
+            frame.stroke()
+            let prompt = NSBezierPath()
+            prompt.move(to: NSPoint(x: 25, y: 33))
+            prompt.line(to: NSPoint(x: 33, y: 40))
+            prompt.line(to: NSPoint(x: 25, y: 47))
+            prompt.move(to: NSPoint(x: 38, y: 47))
+            prompt.line(to: NSPoint(x: 47, y: 47))
+            prompt.lineWidth = 4
+            prompt.lineCapStyle = .round
+            prompt.lineJoinStyle = .round
+            prompt.stroke()
+            NSColor.black.setFill()
+            NSBezierPath(rect: NSRect(x: 53, y: 15, width: 13, height: 13)).fill()
+            context.restoreGState()
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }()
+}
+
 private struct Server: Identifiable, Equatable {
     let id: Int
     let name: String
@@ -71,7 +108,7 @@ private enum ServerStore {
     }
 
     private static func configText(_ servers: [Server]) -> String {
-        var text = "# Server Login – Serverliste\n# Pro Server einen [server]-Abschnitt verwenden.\n# transport ist mosh oder ssh; ohne Angabe wird mosh verwendet.\n# group ist optional und erstellt ein Untermenü.\n# target hat das Format benutzer@ip-adresse.\n\n"
+        var text = "# ShellQuay – Serverliste\n# Pro Server einen [server]-Abschnitt verwenden.\n# transport ist mosh oder ssh; ohne Angabe wird mosh verwendet.\n# group ist optional und erstellt ein Untermenü.\n# target hat das Format benutzer@ip-adresse.\n\n"
         for server in servers {
             text += "[server]\nname=\(server.name)\ntarget=\(server.target)\ntransport=\(server.transport)\n"
             if let group = server.group { text += "group=\(group)\n" }
@@ -152,11 +189,11 @@ private final class ServerMenuStore: ObservableObject {
 }
 
 @main
-struct MacServerMenuApp: App {
+struct ShellQuayApp: App {
     @StateObject private var store = ServerMenuStore()
 
     var body: some Scene {
-        MenuBarExtra("Server Login", systemImage: "server.rack") {
+        MenuBarExtra {
             ForEach(ServerMenuEntry.grouped(store.servers)) { entry in
                 switch entry {
                 case .server(let server):
@@ -185,6 +222,9 @@ struct MacServerMenuApp: App {
             Button("Beenden") {
                 NSApplication.shared.terminate(nil)
             }
+        } label: {
+            Image(nsImage: ShellQuayMark.menuImage)
+                .accessibilityLabel("ShellQuay")
         }
         .menuBarExtraStyle(.menu)
     }
@@ -243,7 +283,7 @@ struct MacServerMenuApp: App {
                 alert.runModal()
                 return
             }
-            alert.informativeText += "\n\nPrüfe Systemeinstellungen → Datenschutz & Sicherheit → Automation → Server Login → Terminal."
+            alert.informativeText += "\n\nPrüfe Systemeinstellungen → Datenschutz & Sicherheit → Automation → ShellQuay → Terminal."
             alert.addButton(withTitle: "Systemeinstellungen öffnen")
             alert.addButton(withTitle: "Schließen")
             if alert.runModal() == .alertFirstButtonReturn {
@@ -255,7 +295,7 @@ struct MacServerMenuApp: App {
     private func showPermissionHelp() {
         let alert = NSAlert()
         alert.messageText = "Freigabe für Terminal-Tabs"
-        alert.informativeText = "Aktiviere unter „Systemeinstellungen → Datenschutz & Sicherheit → Automation → Server Login“ den Zugriff auf Terminal. Der Eintrag erscheint nach der ersten Anfrage."
+        alert.informativeText = "Aktiviere unter „Systemeinstellungen → Datenschutz & Sicherheit → Automation → ShellQuay“ den Zugriff auf Terminal. Der Eintrag erscheint nach der ersten Anfrage."
         alert.addButton(withTitle: "Systemeinstellungen öffnen")
         alert.addButton(withTitle: "Schließen")
         if alert.runModal() == .alertFirstButtonReturn {
