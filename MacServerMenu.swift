@@ -194,12 +194,32 @@ struct MacServerMenuApp: App {
     }
 
     private func connect(to server: Server) {
-        // Terminal chooses the front tab group or creates the first window.
+        // On a cold launch, reuse Terminal's startup window if it creates one.
         let source = """
-        tell application "Terminal"
-            do script in new tab "\(server.command)"
-            activate
-        end tell
+        if application "Terminal" is running then
+            tell application "Terminal"
+                do script in new tab "\(server.command)"
+                activate
+            end tell
+        else
+            tell application "Terminal" to launch
+            tell application "Terminal"
+                repeat 15 times
+                    if (count of windows) > 0 then exit repeat
+                    delay 0.1
+                end repeat
+                if (count of windows) > 0 then
+                    if busy of selected tab of front window then
+                        do script in new tab "\(server.command)"
+                    else
+                        do script "\(server.command)" in selected tab of front window
+                    end if
+                else
+                    do script "\(server.command)"
+                end if
+                activate
+            end tell
+        end if
         """
         var compileError: NSDictionary?
         guard let script = NSAppleScript(source: source),
