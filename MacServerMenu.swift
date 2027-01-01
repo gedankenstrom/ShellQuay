@@ -53,12 +53,16 @@ private struct Server: Identifiable, Equatable {
 
 private enum ServerStore {
     static let fileURL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Application Support/Server Login/servers.conf")
+        .appendingPathComponent("Library/Application Support/ShellQuay/servers.conf")
     static let legacyJSONURL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Application Support/Server Login/servers.json")
+        .appendingPathComponent("Library/Application Support/ShellQuay/servers.json")
 
-    // User-specific servers belong in Application Support, not in the app source.
-    static let defaults: [Server] = []
+    // Shown until the user creates a server list.
+    static let defaults: [Server] = [
+        Server(id: 0, name: "Beispiel SSH", target: "benutzer@server1.example.com", transport: "ssh", group: "Beispiele"),
+        Server(id: 1, name: "Beispiel Mosh", target: "benutzer@server2.example.com", transport: "mosh", group: "Beispiele"),
+        Server(id: 2, name: "Beispiel Direktverbindung", target: "benutzer@server3.example.com", transport: "ssh", group: nil)
+    ]
 
     static func load() -> [Server] {
         if let text = try? String(contentsOf: fileURL, encoding: .utf8) {

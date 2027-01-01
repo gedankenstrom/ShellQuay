@@ -41,10 +41,12 @@ zsh ./build-app.sh
 Öffne das Menüleistensymbol und wähle **Einstellungen → Serverliste bearbeiten …**. Die Datei öffnet sich in TextEdit und liegt unter
 
 ```text
-~/Library/Application Support/Server Login/servers.conf
+~/Library/Application Support/ShellQuay/servers.conf
 ```
 
-Dieser Speicherort bleibt für bestehende Serverlisten erhalten.
+Eine vorhandene Serverliste aus dem früheren Ordner `Server Login` kann manuell in den neuen Ordner kopiert werden.
+
+Bei einer neuen Installation zeigt das Menü Beispieldienste unter **Beispiele** und eine direkte Beispielverbindung. Beim ersten Bearbeiten werden diese Einträge in die Serverliste geschrieben. Ersetze die Platzhalter durch deine Server oder entferne die Beispielabschnitte.
 
 Lege für jeden Server einen `[server]`-Abschnitt an.
 
