@@ -1,5 +1,6 @@
 # Locally built macOS app and compiler output
 Server Login.app/
+/build/
 *.swiftmodule
 *.swiftdoc
 *.swiftsourceinfo
